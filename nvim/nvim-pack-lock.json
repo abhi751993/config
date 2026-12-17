@@ -1,0 +1,25 @@
+{
+  "plugins": {
+    "command-t": {
+      "rev": "eaee35579cb58e754e7c53b0da8e7e2f99708b6d",
+      "src": "https://github.com/wincent/command-t"
+    },
+    "everforest": {
+      "rev": "755cfac99d7390ca5c23de120a5145267e73f496",
+      "src": "https://github.com/sainnhe/everforest"
+    },
+    "fzf-lua": {
+      "rev": "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
+      "src": "https://github.com/ibhagwan/fzf-lua"
+    },
+    "nvim-jdtls": {
+      "rev": "6e9d953f0b82bccdb834cfde0e893f3119c22592",
+      "src": "https://github.com/mfussenegger/nvim-jdtls"
+    },
+    "nvim-treesitter": {
+      "rev": "194492ac65136f5ad94e1815624cc8c2c59851c1",
+      "src": "https://github.com/nvim-treesitter/nvim-treesitter",
+      "version": "'main'"
+    }
+  }
+}
