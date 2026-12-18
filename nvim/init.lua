@@ -260,11 +260,26 @@ end
 local fzf = require("fzf-lua")
 fzf.setup({ keymap = { builtin = { ["<C-f>"] = "preview-page-down", ["<C-b>"] = "preview-page-up" } }, winopts ={ width = 0.95, preview = { layout = "horizontal", horizontal = "right:40%" } }, files ={ git_icons = false, file_icons = false } })
 
-local function find_files(cmd, cwd)
+local hide_tests = false
+local test_filter = [[grep -v -E '/src/(test|integrationTest|testFixtures)/|(Test|Tests|IT)\.(java|kt)$|(^|/)test_[^/]*\.py$|_test\.py$']]
+
+local function find_files(cmd, cwd, query)
+  local base = cmd
   if vim.uv.fs_stat(cwd .. "/<sync_config_file>.yml") then
-    cmd = "(" .. cmd .. "; echo <sync_config_file>.yml)"
+    base = "(" .. cmd .. "; echo <sync_config_file>.yml)"
   end
-  fzf.files({ cmd = cmd, cwd = cwd, multiprocess = false, hidden = false, follow = false, no_ignore = false })
+  local full = hide_tests and ("( " .. base .. " ) | " .. test_filter) or base
+  fzf.files({
+    cmd = full, cwd = cwd, query = query, multiprocess = false, hidden = false, follow = false, no_ignore = false,
+    prompt = hide_tests and "Files (no tests)> " or "Files> ",
+    actions = {
+      ["enter"] = fzf.actions.file_tabedit,
+      ["ctrl-o"] = function(_, o)
+        hide_tests = not hide_tests
+        vim.schedule(function() find_files(cmd, cwd, o.last_query) end)
+      end,
+    },
+  })
 end
 
 local function find_in_cwd()
