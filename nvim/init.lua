@@ -488,10 +488,56 @@ end
 
 map("n", "<leader>d", goto_definition)
 
+local test_globs = {
+  "**/src/test/**", "**/src/integrationTest/**", "**/src/testFixtures/**",
+  "**/*Test.java", "**/*Tests.java", "**/*IT.java", "**/*Test.kt", "**/*Tests.kt", "**/*IT.kt",
+  "**/test_*.py", "**/*_test.py",
+}
+
+local function grep_rg_opts()
+  local o = require("fzf-lua.config").globals.grep.rg_opts
+  if not hide_tests then return o end
+  local extra = {}
+  for _, g in ipairs(test_globs) do
+    table.insert(extra, "--glob " .. vim.fn.shellescape("!" .. g))
+  end
+  return (o:gsub(" %-e$", "")) .. " " .. table.concat(extra, " ") .. " -e"
+end
+
+local function grep_prompt(base)
+  return hide_tests and (base .. " (no tests)> ") or (base .. "> ")
+end
+
+local function live_grep_scoped(cwd, paths, query)
+  require("fzf-lua").live_grep({
+    cwd = cwd, search_paths = paths, search = query,
+    rg_opts = grep_rg_opts(), prompt = grep_prompt("Rg"),
+    actions = {
+      ["ctrl-o"] = function(_, o)
+        hide_tests = not hide_tests
+        vim.schedule(function() live_grep_scoped(cwd, paths, o.last_query) end)
+      end,
+    },
+  })
+end
+
+local function grep_whole_repo(root, search, query)
+  require("fzf-lua").grep({
+    cwd = root, search = search, query = query,
+    rg_opts = grep_rg_opts(), prompt = grep_prompt("Grep"),
+    actions = {
+      ["ctrl-o"] = function(_, o)
+        hide_tests = not hide_tests
+        vim.schedule(function() grep_whole_repo(root, search, o.last_query) end)
+      end,
+    },
+  })
+end
+
 map("n", "<leader>f", function()
   local root = vim.fs.root(0, ".git")
   if not root then
-    require("fzf-lua").live_grep({ cwd = vim.fn.getcwd() })
+    live_grep_scoped(vim.fn.getcwd(), nil)
     return
   end
   local paths = read_sync_paths(root)
@@ -499,7 +545,7 @@ map("n", "<leader>f", function()
     paths = { project_root(root):sub(#root + 2) }
     if paths[1] == "" then paths = nil end
   end
-  require("fzf-lua").live_grep({ cwd = root, search_paths = paths })
+  live_grep_scoped(root, paths)
 end)
 
 map("n", "<leader>F", function()
@@ -507,7 +553,7 @@ map("n", "<leader>F", function()
   vim.ui.input({ prompt = "Grep whole repo: " }, function(q)
     if q and q ~= "" then
       vim.notify("Searching whole repo…")
-      require("fzf-lua").grep({ cwd = root, search = q })
+      grep_whole_repo(root, q)
     end
   end)
 end)
